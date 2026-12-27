@@ -16,7 +16,13 @@ jobs:
           java-version: '17'
       - name: Install Android SDK packages
         run: |
-          echo "y" | sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          set -e
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          MANAGER=$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          test -n "$MANAGER"
+          echo "Using $MANAGER"
+          yes | "$MANAGER" --licenses > /dev/null || true
+          "$MANAGER" "platforms;android-35" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
