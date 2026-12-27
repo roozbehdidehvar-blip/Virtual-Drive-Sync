@@ -69,16 +69,17 @@ class MainActivity : Activity() {
                     var name = "file"
                     contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)?.use { if (it.moveToFirst()) name = it.getString(0) ?: "file" }
                     runOnUiThread { status.text = "Sending: $name" }
-                    tmp = File.createTempFile("upload", ".tmp", cacheDir)
-                    contentResolver.openInputStream(uri)!!.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                    val temp = File.createTempFile("upload", ".tmp", cacheDir)
+                    tmp = temp
+                    contentResolver.openInputStream(uri)!!.use { input -> temp.outputStream().use { input.copyTo(it) } }
                     val conn = URL(base + "/upload?name=" + URLEncoder.encode(name,"UTF-8")).openConnection() as HttpURLConnection
                     try {
                         conn.requestMethod = "POST"; conn.doOutput = true
                         conn.connectTimeout = 20000; conn.readTimeout = 120000
                         conn.setRequestProperty("Authorization","Bearer $key")
                         conn.setRequestProperty("Content-Type","application/octet-stream")
-                        conn.setFixedLengthStreamingMode(tmp.length())
-                        conn.outputStream.use { out -> tmp.inputStream().use { it.copyTo(out) } }
+                        conn.setFixedLengthStreamingMode(temp.length())
+                        conn.outputStream.use { out -> temp.inputStream().use { it.copyTo(out) } }
                         val code = conn.responseCode
                         if (code !in 200..299) error("HTTP $code")
                     } finally { conn.disconnect() }
